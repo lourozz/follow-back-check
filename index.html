@@ -296,29 +296,96 @@
     "block", "report", "pending", "cancel", "confirm", "done", "close",
     "loading", "instagram", "threads", "meta", "mute", "notifications",
     "suggested", "subscriptions", "categories", "default", "flagged", "primary",
-    "general", "hashtags", "avatars", "reels", "posts", "tagged", "sorted"
+    "general", "hashtags", "avatars", "reels", "posts", "tagged", "sorted",
+    "suggested for you", "see all", "about", "blog", "jobs", "help", "api",
+    "privacy", "terms", "locations", "popular", "instagram lite", "meta ai",
+    "contact uploading and non-users", "contact uploading & non-users",
+    "meta verified"
   ]);
-  var USER_RE = /^[a-zA-Z0-9._]{1,30}$/;
+  // Instagram usernames are always lowercase: letters, digits, dots, underscores
+  var USER_RE = /^[a-z0-9._]{1,30}$/;
+  var HAS_ALNUM = /[a-z0-9]/;
+  var SEP_RE = /[._]/;
   var PIC_RE = /^(.+?)['’]s profile picture$/i;
+  var COUNT_RE = /^[\d,.]+\+?$/;
+  var STAT_RE = /^[\d,.]+\s*(posts?|followers?|following)$/i;
+
+  function isUsername(s) {
+    return USER_RE.test(s) && HAS_ALNUM.test(s);
+  }
 
   function parseList(text) {
-    var strong = new Set();
-    var weak = new Set();
-    var lines = text.split(/\r?\n/);
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].trim();
-      if (!line) continue;
-      var m = line.match(PIC_RE);
-      if (m && USER_RE.test(m[1])) {
-        strong.add(m[1].toLowerCase());
+    var raw = text.split(/\r?\n/).map(function (l) { return l.trim(); });
+
+    // Dialog copies sometimes include an "x's profile picture" line per row —
+    // when there are several, those are the most reliable signal.
+    var picNames = [];
+    raw.forEach(function (l) {
+      var m = l.match(PIC_RE);
+      if (m && isUsername(m[1])) picNames.push(m[1].toLowerCase());
+    });
+    if (picNames.length >= 3) return new Set(picNames);
+
+    // Strip junk lines; a stray 1–2 pic lines are the user's own profile
+    // header — skip that whole block up to the Followers/Following heading.
+    var lines = [];
+    for (var i = 0; i < raw.length; i++) {
+      var l = raw[i];
+      if (!l) continue;
+      if (l === "·" || l === "•") { lines.push(l); continue; } // kept as row-separator context
+      if (COUNT_RE.test(l) || STAT_RE.test(l)) continue;
+      if (STOPWORDS.has(l.toLowerCase())) continue;
+      var m = l.match(PIC_RE);
+      if (m) {
+        var nxt = "";
+        for (var n = i + 1; n < Math.min(i + 5, raw.length); n++) {
+          if (raw[n]) { nxt = raw[n]; break; }
+        }
+        if (nxt.toLowerCase() === m[1].toLowerCase()) {
+          var end = 0;
+          for (var j = i + 1; j < Math.min(i + 80, raw.length); j++) {
+            var w = raw[j].toLowerCase();
+            if (w === "followers" || w === "following" || w === "search") { end = j; break; }
+          }
+          i = end || i + 2;
+        }
         continue;
       }
-      if (USER_RE.test(line) && !STOPWORDS.has(line.toLowerCase()) && !/^\d+$/.test(line)) {
-        weak.add(line.toLowerCase());
-      }
+      lines.push(l);
     }
-    // Profile-picture lines are the reliable marker; when present, trust only those
-    return strong.size > 0 ? strong : weak;
+
+    // Structural parse: each row is a username line followed by an optional
+    // display-name line. In some copies a "·" sits right after the username
+    // of rows you don't follow — a line directly before a "·" is therefore a
+    // definite username, and the line after one fills that row's name slot.
+    // Elsewhere, names can look exactly like usernames ("jude", "louis"): a
+    // ./_ separator or trailing digit marks a username outright, and an
+    // ambiguous line only starts a new row if its own display name follows.
+    var isDot = function (s) { return s === "·" || s === "•"; };
+    var users = new Set();
+    var pending = false;       // last username still waiting for its name line
+    var pendingAnchor = false; // that username had a "·" after it (name slot open)
+    for (var k = 0; k < lines.length; k++) {
+      var line = lines[k];
+      if (isDot(line)) continue;
+      if (!isUsername(line)) { pending = false; continue; } // display name
+      var next = lines[k + 1];
+      var isAnchor = next !== undefined && isDot(next);
+      if (pending && !isAnchor) {
+        var nextIsDN = next !== undefined && !isUsername(next);
+        if (pendingAnchor) {
+          // "·" opened a name slot: this line fills it unless a display
+          // name right after claims it as its own username
+          if (!nextIsDN) { pending = false; continue; }
+        } else if (!SEP_RE.test(line) && !/\d$/.test(line)) {
+          if (!nextIsDN) { pending = false; continue; } // it was a name
+        }
+      }
+      users.add(line.toLowerCase());
+      pending = true;
+      pendingAnchor = isAnchor;
+    }
+    return users;
   }
 
   var els = {
