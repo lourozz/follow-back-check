@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow-Back Check</title>
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Paste your Instagram Followers and Following lists to see who doesn't follow you back. Runs entirely in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔍</text></svg>">
+<style>
+  :root {
+    --bg: #FBF8F9;
+    --panel: #FFFFFF;
+    --panel-2: #F5EFF2;
+    --ink: #241A20;
+    --ink-2: #6E5F68;
+    --line: #E8DDE3;
+    --accent: #C2337E;
+    --accent-ink: #FFFFFF;
+    --accent-soft: #F9E4EF;
+    --good: #2E7D5B;
+    --good-soft: #E1F0E9;
+    --focus: #C2337E;
+    --shadow: 0 1px 2px rgba(36, 26, 32, .05), 0 4px 16px rgba(36, 26, 32, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191320;
+      --panel: #221A2B;
+      --panel-2: #2C2136;
+      --ink: #F2EAEF;
+      --ink-2: #A797A3;
+      --line: #3A2D46;
+      --accent: #E85FA8;
+      --accent-ink: #23101C;
+      --accent-soft: #3C2233;
+      --good: #6FCFA3;
+      --good-soft: #21382E;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #FBF8F9; --panel: #FFFFFF; --panel-2: #F5EFF2; --ink: #241A20;
+    --ink-2: #6E5F68; --line: #E8DDE3; --accent: #C2337E; --accent-ink: #FFFFFF;
+    --accent-soft: #F9E4EF; --good: #2E7D5B; --good-soft: #E1F0E9; --focus: #C2337E;
+    --shadow: 0 1px 2px rgba(36, 26, 32, .05), 0 4px 16px rgba(36, 26, 32, .05);
+  }
+  :root[data-theme="dark"] {
+    --bg: #191320; --panel: #221A2B; --panel-2: #2C2136; --ink: #F2EAEF;
+    --ink-2: #A797A3; --line: #3A2D46; --accent: #E85FA8; --accent-ink: #23101C;
+    --accent-soft: #3C2233; --good: #6FCFA3; --good-soft: #21382E; --focus: #E85FA8;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    margin: 0;
+    padding: 2.5rem 1.25rem 4rem;
+  }
+  .wrap { max-width: 60rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+  header h1 {
+    font-size: 1.7rem; font-weight: 750; letter-spacing: -0.02em;
+    margin: 0 0 .35rem; text-wrap: balance;
+  }
+  .theme-btn {
+    flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+    background: var(--panel); border: 1px solid var(--line); color: var(--ink-2);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow);
+  }
+  .theme-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .theme-btn .moon { display: none; }
+  :root[data-theme="dark"] .theme-btn .moon { display: block; }
+  :root[data-theme="dark"] .theme-btn .sun { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-btn .moon { display: block; }
+    :root:not([data-theme="light"]) .theme-btn .sun { display: none; }
+  }
+  header p { margin: 0; color: var(--ink-2); max-width: 46rem; }
+  .privacy {
+    display: inline-flex; align-items: center; gap: .4rem;
+    margin-top: .75rem; font-size: .8rem; color: var(--ink-2);
+    background: var(--panel-2); border: 1px solid var(--line);
+    padding: .3rem .7rem; border-radius: 999px;
+  }
+  .privacy svg { flex: none; }
+
+  details.howto {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: var(--shadow);
+  }
+  details.howto summary {
+    cursor: pointer; padding: .8rem 1.1rem; font-weight: 600; font-size: .92rem;
+    list-style: none; display: flex; align-items: center; gap: .5rem;
+  }
+  details.howto summary::-webkit-details-marker { display: none; }
+  details.howto summary::before { content: "▸"; color: var(--accent); transition: transform .15s; }
+  details.howto[open] summary::before { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { details.howto summary::before { transition: none; } }
+  details.howto ol { margin: 0; padding: 0 1.25rem 1.1rem 2.4rem; color: var(--ink-2); font-size: .92rem; }
+  details.howto li { margin-bottom: .35rem; }
+  details.howto b { color: var(--ink); font-weight: 600; }
+
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 640px) { .panels { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: var(--shadow); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .6rem;
+  }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+  .panel-label {
+    font-size: .72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .09em; color: var(--ink-2);
+  }
+  .panel-count {
+    font-size: .8rem; font-variant-numeric: tabular-nums; color: var(--ink-2);
+  }
+  .panel-count.has { color: var(--accent); font-weight: 600; }
+  .panel textarea {
+    width: 100%; min-height: 9.5rem; resize: vertical;
+    background: var(--panel-2); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: .7rem .8rem; font: inherit; font-size: .88rem;
+  }
+  .panel textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .panel-foot { display: flex; justify-content: flex-end; }
+  .btn-quiet {
+    background: none; border: none; color: var(--ink-2); font: inherit; font-size: .8rem;
+    cursor: pointer; padding: .2rem .4rem; border-radius: 6px;
+  }
+  .btn-quiet:hover { color: var(--accent); background: var(--accent-soft); }
+  .btn-quiet:focus-visible { outline: 2px solid var(--focus); }
+
+  .results {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tab {
+    flex: 1; min-width: fit-content; background: none; border: none; border-bottom: 2px solid transparent;
+    font: inherit; font-size: .88rem; font-weight: 600; color: var(--ink-2);
+    padding: .8rem 1rem; cursor: pointer; white-space: nowrap;
+    display: flex; align-items: center; justify-content: center; gap: .45rem;
+  }
+  .tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+  .tab .n {
+    font-variant-numeric: tabular-nums; font-size: .75rem; font-weight: 700;
+    background: var(--panel-2); color: var(--ink-2);
+    border-radius: 999px; padding: .05rem .5rem;
+  }
+  .tab[aria-selected="true"] .n { background: var(--accent-soft); color: var(--accent); }
+  .tab.good[aria-selected="true"] { border-bottom-color: var(--good); }
+  .tab.good[aria-selected="true"] .n { background: var(--good-soft); color: var(--good); }
+
+  .toolbar {
+    display: flex; align-items: center; gap: .6rem; padding: .7rem 1rem;
+    border-bottom: 1px solid var(--line); flex-wrap: wrap;
+  }
+  .toolbar input {
+    flex: 1; min-width: 8rem; background: var(--panel-2); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: .35rem .9rem; font: inherit; font-size: .85rem;
+  }
+  .toolbar input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .btn {
+    background: var(--accent); color: var(--accent-ink); border: none; border-radius: 999px;
+    font: inherit; font-size: .82rem; font-weight: 650; padding: .4rem 1rem; cursor: pointer;
+  }
+  .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+
+  ul.list { list-style: none; margin: 0; padding: .4rem 0; max-height: 24rem; overflow-y: auto; }
+  ul.list li { display: flex; align-items: center; gap: .75rem; padding: .45rem 1.1rem; }
+  ul.list li:hover { background: var(--panel-2); }
+  .avatar {
+    flex: none; width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: .8rem; font-weight: 700; text-transform: uppercase;
+  }
+  .uname { flex: 1; font-size: .92rem; font-weight: 550; overflow-wrap: anywhere; }
+  a.view {
+    flex: none; font-size: .8rem; color: var(--accent); text-decoration: none; font-weight: 600;
+    padding: .2rem .6rem; border-radius: 999px; border: 1px solid var(--line);
+  }
+  a.view:hover { background: var(--accent-soft); }
+  a.view:focus-visible { outline: 2px solid var(--focus); }
+
+  .empty {
+    padding: 2.5rem 1.5rem; text-align: center; color: var(--ink-2); font-size: .92rem;
+  }
+  .empty .big {
+    display: block; font-size: 2.2rem; font-weight: 750; letter-spacing: -0.02em;
+    color: var(--ink); font-variant-numeric: tabular-nums; margin-bottom: .3rem;
+  }
+  .allclear { color: var(--good); font-weight: 600; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%) translateY(1rem);
+    background: var(--ink); color: var(--bg); font-size: .85rem; font-weight: 600;
+    padding: .55rem 1.1rem; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="header-row">
+      <h1>Follow-Back Check</h1>
+      <button class="theme-btn" type="button" id="theme-toggle" aria-label="Switch between light and dark theme">
+        <svg class="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+        <svg class="moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
+      </button>
+    </div>
+    <p>Paste your <b>Followers</b> and <b>Following</b> lists straight from Instagram — names, buttons, and other clutter are filtered out automatically.</p>
+    <span class="privacy">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      Everything stays in your browser — nothing is uploaded anywhere.
+    </span>
+  </header>
+
+  <details class="howto">
+    <summary>How to copy your lists from Instagram</summary>
+    <ol>
+      <li>Open <b>instagram.com</b> in a desktop browser and go to your profile.</li>
+      <li>Click <b>Followers</b>. In the pop-up, scroll all the way down so every account loads.</li>
+      <li>Click at the top of the list, then select everything (drag, or <b>Ctrl/Cmd&nbsp;+&nbsp;A</b>) and copy it.</li>
+      <li>Paste it into the <b>Followers</b> box below. Repeat for <b>Following</b>.</li>
+    </ol>
+  </details>
+
+  <div class="panels">
+    <div class="panel">
+      <div class="panel-head">
+        <label class="panel-label" for="followers">Followers</label>
+        <span class="panel-count" id="followers-count">Nothing pasted yet</span>
+      </div>
+      <textarea id="followers" placeholder="Paste your Followers list here…" spellcheck="false" autocomplete="off"></textarea>
+      <div class="panel-foot"><button class="btn-quiet" type="button" data-clear="followers">Clear</button></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <label class="panel-label" for="following">Following</label>
+        <span class="panel-count" id="following-count">Nothing pasted yet</span>
+      </div>
+      <textarea id="following" placeholder="Paste your Following list here…" spellcheck="false" autocomplete="off"></textarea>
+      <div class="panel-foot"><button class="btn-quiet" type="button" data-clear="following">Clear</button></div>
+    </div>
+  </div>
+
+  <div class="results">
+    <div class="tabs" role="tablist" aria-label="Comparison results">
+      <button class="tab" role="tab" id="tab-notback" aria-selected="true" aria-controls="pane" data-key="notback">
+        Don’t follow you back <span class="n" id="n-notback">0</span>
+      </button>
+      <button class="tab good" role="tab" id="tab-fans" aria-selected="false" aria-controls="pane" data-key="fans">
+        You don’t follow back <span class="n" id="n-fans">0</span>
+      </button>
+      <button class="tab good" role="tab" id="tab-mutuals" aria-selected="false" aria-controls="pane" data-key="mutuals">
+        Mutuals <span class="n" id="n-mutuals">0</span>
+      </button>
+    </div>
+    <div class="toolbar">
+      <input type="search" id="filter" placeholder="Filter usernames…" aria-label="Filter usernames">
+      <button class="btn" type="button" id="copy">Copy list</button>
+    </div>
+    <div id="pane" role="tabpanel" aria-labelledby="tab-notback">
+      <div class="empty" id="empty">Paste both lists above to see who doesn’t follow you back.</div>
+      <ul class="list" id="list" hidden></ul>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STOPWORDS = new Set([
+    "follow", "following", "follow back", "followback", "remove", "requested",
+    "verified", "followers", "search", "message", "unfollow", "restrict",
+    "block", "report", "pending", "cancel", "confirm", "done", "close",
+    "loading", "instagram", "threads", "meta", "mute", "notifications",
+    "suggested", "subscriptions", "categories", "default", "flagged", "primary",
+    "general", "hashtags", "avatars", "reels", "posts", "tagged", "sorted"
+  ]);
+  var USER_RE = /^[a-zA-Z0-9._]{1,30}$/;
+  var PIC_RE = /^(.+?)['’]s profile picture$/i;
+
+  function parseList(text) {
+    var strong = new Set();
+    var weak = new Set();
+    var lines = text.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var m = line.match(PIC_RE);
+      if (m && USER_RE.test(m[1])) {
+        strong.add(m[1].toLowerCase());
+        continue;
+      }
+      if (USER_RE.test(line) && !STOPWORDS.has(line.toLowerCase()) && !/^\d+$/.test(line)) {
+        weak.add(line.toLowerCase());
+      }
+    }
+    // Profile-picture lines are the reliable marker; when present, trust only those
+    return strong.size > 0 ? strong : weak;
+  }
+
+  var els = {
+    followers: document.getElementById("followers"),
+    following: document.getElementById("following"),
+    followersCount: document.getElementById("followers-count"),
+    followingCount: document.getElementById("following-count"),
+    list: document.getElementById("list"),
+    empty: document.getElementById("empty"),
+    filter: document.getElementById("filter"),
+    copy: document.getElementById("copy"),
+    toast: document.getElementById("toast"),
+    pane: document.getElementById("pane")
+  };
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+
+  var state = { notback: [], fans: [], mutuals: [], active: "notback" };
+
+  function updateCount(el, set, pasted) {
+    if (!pasted.trim()) {
+      el.textContent = "Nothing pasted yet";
+      el.classList.remove("has");
+    } else {
+      el.textContent = set.size + " account" + (set.size === 1 ? "" : "s") + " detected";
+      el.classList.toggle("has", set.size > 0);
+    }
+  }
+
+  function recompute() {
+    var followers = parseList(els.followers.value);
+    var following = parseList(els.following.value);
+    updateCount(els.followersCount, followers, els.followers.value);
+    updateCount(els.followingCount, following, els.following.value);
+
+    var notback = [], fans = [], mutuals = [];
+    following.forEach(function (u) {
+      if (followers.has(u)) mutuals.push(u); else notback.push(u);
+    });
+    followers.forEach(function (u) {
+      if (!following.has(u)) fans.push(u);
+    });
+    notback.sort(); fans.sort(); mutuals.sort();
+    state.notback = notback; state.fans = fans; state.mutuals = mutuals;
+
+    document.getElementById("n-notback").textContent = notback.length;
+    document.getElementById("n-fans").textContent = fans.length;
+    document.getElementById("n-mutuals").textContent = mutuals.length;
+
+    try {
+      localStorage.setItem("fbc-followers", els.followers.value);
+      localStorage.setItem("fbc-following", els.following.value);
+    } catch (e) { /* storage unavailable — live results still work */ }
+
+    render();
+  }
+
+  function render() {
+    var items = state[state.active];
+    var q = els.filter.value.trim().toLowerCase();
+    var shown = q ? items.filter(function (u) { return u.indexOf(q) !== -1; }) : items;
+
+    var bothPasted = els.followers.value.trim() && els.following.value.trim();
+    els.copy.disabled = shown.length === 0;
+
+    if (shown.length === 0) {
+      els.list.hidden = true;
+      els.list.innerHTML = "";
+      els.empty.hidden = false;
+      if (!bothPasted) {
+        els.empty.innerHTML = "Paste both lists above to see who doesn’t follow you back.";
+      } else if (q) {
+        els.empty.innerHTML = "No usernames match “" + escapeHtml(q) + "”.";
+      } else if (state.active === "notback") {
+        els.empty.innerHTML = '<span class="big">0</span><span class="allclear">Everyone you follow follows you back.</span>';
+      } else if (state.active === "fans") {
+        els.empty.innerHTML = "You follow back everyone who follows you.";
+      } else {
+        els.empty.innerHTML = "No mutuals found.";
+      }
+      return;
+    }
+
+    els.empty.hidden = true;
+    els.list.hidden = false;
+    var html = "";
+    for (var i = 0; i < shown.length; i++) {
+      var u = escapeHtml(shown[i]);
+      html += '<li><span class="avatar" aria-hidden="true">' + u.charAt(0) + '</span>' +
+        '<span class="uname">' + u + '</span>' +
+        '<a class="view" href="https://www.instagram.com/' + u + '/" target="_blank" rel="noopener noreferrer">View ↗</a></li>';
+    }
+    els.list.innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  var toastTimer;
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.classList.remove("show"); }, 2200);
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t === tab)); });
+      state.active = tab.dataset.key;
+      els.pane.setAttribute("aria-labelledby", tab.id);
+      render();
+    });
+  });
+
+  els.followers.addEventListener("input", recompute);
+  els.following.addEventListener("input", recompute);
+  els.filter.addEventListener("input", render);
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-clear]"), function (btn) {
+    btn.addEventListener("click", function () {
+      document.getElementById(btn.dataset.clear).value = "";
+      recompute();
+    });
+  });
+
+  els.copy.addEventListener("click", function () {
+    var items = state[state.active];
+    var q = els.filter.value.trim().toLowerCase();
+    var shown = q ? items.filter(function (u) { return u.indexOf(q) !== -1; }) : items;
+    var text = shown.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast("Copied " + shown.length + " username" + (shown.length === 1 ? "" : "s"));
+      }, function () { fallbackCopy(text, shown.length); });
+    } else {
+      fallbackCopy(text, shown.length);
+    }
+  });
+
+  function fallbackCopy(text, n) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      toast("Copied " + n + " username" + (n === 1 ? "" : "s"));
+    } catch (e) {
+      toast("Couldn’t copy — select the list manually");
+    }
+    document.body.removeChild(ta);
+  }
+
+  var themeBtn = document.getElementById("theme-toggle");
+  function effectiveTheme() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark" || t === "light") return t;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  themeBtn.addEventListener("click", function () {
+    var next = effectiveTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("fbc-theme", next); } catch (e) { /* fine */ }
+  });
+  try {
+    var savedTheme = localStorage.getItem("fbc-theme");
+    if (savedTheme === "dark" || savedTheme === "light") {
+      document.documentElement.setAttribute("data-theme", savedTheme);
+    }
+  } catch (e) { /* storage unavailable */ }
+
+  try {
+    els.followers.value = localStorage.getItem("fbc-followers") || "";
+    els.following.value = localStorage.getItem("fbc-following") || "";
+  } catch (e) { /* storage unavailable */ }
+  recompute();
+})();
+</script>
+</body>
+</html>
